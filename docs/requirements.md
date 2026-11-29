@@ -16,9 +16,9 @@
 | FR-04 | A barber can call the next waiting ticket for a service. | Must | Yes | Built (Week 3) |
 | FR-05 | A barber can mark a called ticket as served or no-show. | Must | Yes | Built (Week 3) |
 | FR-06 ★ | A customer can request a specific barber when joining, if one is free. | Must | Yes | Later |
-| FR-07 | A customer sees an estimated wait time for a service before joining. | Should | No | Later |
-| FR-08 ★ | A barber can see how many customers were no-shows today, per barber. | Should | Yes | Later |
-| FR-09 ★ | A barber can add, rename, or switch off a service. | Must | Yes | This week |
+| FR-07 | A customer sees an estimated wait time for a service before joining. | Should | No | This week |
+| FR-08 ★ | A barber can see how many customers were no-shows today, per barber. | Should | Yes | This week |
+| FR-09 ★ | A barber can add, rename, or switch off a service. | Must | Yes | Built (Week 4) |
 | FR-10 | A customer can switch the page to a larger text size. | Could | No | Later |
 
 ## Non-functional requirements
