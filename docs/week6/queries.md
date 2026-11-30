@@ -38,3 +38,70 @@ The 2 app queries after the change are the join for the queue (1) and the servic
 | `SELECT count(*) FROM tickets WHERE status IN ('waiting', 'called');` in psql | 3 |
 | Rows shown on the dashboard | 3 |
 | Match? | Yes |
+
+
+## Part 3: Position in line (window function)
+
+**Query** (`queries.py`, `POSITION`): numbers the waiting tickets of one service with `ROW_NUMBER()`, and counts them with `COUNT(*) OVER`. Both use `PARTITION BY service_id`, so each service has its own line. This replaced the old "people ahead" count query.
+
+```sql
+WITH line AS (
+    SELECT id,
+           ROW_NUMBER() OVER (PARTITION BY service_id ORDER BY created_at, id) AS position,
+           COUNT(*)     OVER (PARTITION BY service_id)                         AS in_line
+    FROM tickets
+    WHERE status = 'waiting'
+)
+SELECT position, in_line FROM line WHERE id = :ticket_id
+```
+
+**Serves:** FR-02 (the customer sees "You are number 2 of 2 in line").
+
+**Check:** Tickets #3 and #5 were both waiting for "Haircut + shave". Ticket #5 showed "number 2 of 2". After ticket #3 was served, My place updated by itself within 10 seconds to "You're next!".
+
+## Part 4: Reports page
+
+**Daily summary** (`DAILY_SUMMARY`): a CTE counts tickets per day with `COUNT(*) FILTER (WHERE ...)`, then the outer query adds the served percentage. Days are taken in Asia/Manila time.
+
+```sql
+WITH daily AS (
+    SELECT (created_at AT TIME ZONE 'Asia/Manila')::date AS day,
+           COUNT(*)                                     AS joined,
+           COUNT(*) FILTER (WHERE status = 'served')    AS served,
+           COUNT(*) FILTER (WHERE status = 'no-show')   AS no_show,
+           COUNT(*) FILTER (WHERE status = 'left')      AS left_queue
+    FROM tickets
+    GROUP BY 1
+)
+SELECT day, joined, served, no_show, left_queue,
+       ROUND(100.0 * served / joined, 1) AS served_pct
+FROM daily
+ORDER BY day DESC
+LIMIT 7
+```
+
+**Today by service** (`SERVICES_TODAY`): a `LEFT JOIN` from `services` to today's tickets, so a service with no tickets still appears with 0. A plain `JOIN` would drop it.
+
+```sql
+SELECT s.name,
+       COUNT(t.id) AS tickets,
+       AVG(t.called_at - t.created_at) AS avg_wait
+FROM services s
+LEFT JOIN tickets t
+       ON t.service_id = s.id
+      AND (t.created_at AT TIME ZONE 'Asia/Manila')::date
+          = (now() AT TIME ZONE 'Asia/Manila')::date
+GROUP BY s.name
+ORDER BY tickets DESC, s.name
+```
+
+**Serves:** FR-07 (average wait per service) and FR-08 (reporting for the barber).
+
+**Check:** I ran the daily counts by hand in psql and compared them with the report.
+
+| Day | Joined | Served | psql matches the page? |
+| --- | --- | --- | --- |
+| 2026-11-29 | 3 | 1 | Yes |
+| 2026-11-04 | 1 | 0 | Yes |
+
+The "Today by service" table showed 0 tickets for every service. That is correct, because all the tickets are from earlier days, and it shows the `LEFT JOIN` keeping empty services.
