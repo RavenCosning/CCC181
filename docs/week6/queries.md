@@ -105,3 +105,20 @@ ORDER BY tickets DESC, s.name
 | 2026-11-04 | 1 | 0 | Yes |
 
 The "Today by service" table showed 0 tickets for every service. That is correct, because all the tickets are from earlier days, and it shows the `LEFT JOIN` keeping empty services.
+
+
+**Waiting longer than average** (`WAITING_LIST`, scalar subquery): the dashboard query gets one extra column, `long_wait`. A subquery computes the average time all waiting tickets have been waiting, and each waiting ticket is compared with it. `COALESCE` turns the NULL for called tickets into `false`.
+
+```sql
+COALESCE(
+    t.status = 'waiting'
+    AND now() - t.created_at >
+        (SELECT AVG(now() - w.created_at)
+         FROM tickets w
+         WHERE w.status = 'waiting'),
+    false) AS long_wait
+```
+
+**Serves:** FR-04 (the barber sees who has waited the longest).
+
+**Check:** Tickets #4 (Shave) and #5 (Haircut + shave) were both waiting, and #4 is older. The dashboard showed the red badge on #4 only, so the older ticket is above the average and the newer one is below it.

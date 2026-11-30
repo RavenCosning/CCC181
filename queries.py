@@ -7,8 +7,15 @@ WAITING_LIST = text("""
     SELECT t.id,
            u.name  AS person,
            s.name  AS service,
-           t.status,
-           t.created_at
+            t.status,
+           t.created_at,
+           COALESCE(
+               t.status = 'waiting'
+               AND now() - t.created_at >
+                   (SELECT AVG(now() - w.created_at)
+                    FROM tickets w
+                    WHERE w.status = 'waiting'),
+               false) AS long_wait
     FROM tickets t
     JOIN users u    ON u.id = t.user_id
     JOIN services s ON s.id = t.service_id

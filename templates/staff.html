@@ -52,6 +52,7 @@
           <span class="badge {% if t.status == 'called' %}text-bg-success{% else %}text-bg-warning{% endif %}">
             {{ t.status|capitalize }}
           </span>
+          {% if t.long_wait %}<span class="badge text-bg-danger ms-1">Waiting longer than average</span>{% endif %}
         </td>
         <td>
           <div class="d-flex flex-column flex-md-row gap-1">
