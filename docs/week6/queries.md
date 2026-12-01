@@ -178,3 +178,26 @@ ORDER BY no_shows DESC, b.name
 **Serves:** FR-08 (Mang Rey sees no-shows per barber).
 
 **Check:** All four barbers showed 0. I marked ticket #5 (called by Barber 2) as a no-show, and the report then showed Barber 2 with 1 and the other three with 0.
+
+
+## Part 4e: Hand-check of the report numbers
+
+A query that returns plausible numbers is not necessarily correct, so I checked the reports on a dataset small enough to count by hand. I emptied the `tickets` table and created five tickets today through my own API: tickets 4 and 5 for Haircut and Shave (one each, then served), ticket 6 for Haircut (left), and tickets 7 and 8 left waiting (Haircut and Shave).
+
+| Ticket | Service | Final status |
+| --- | --- | --- |
+| 4 | Haircut | served |
+| 5 | Shave | served |
+| 6 | Haircut | left |
+| 7 | Haircut | waiting |
+| 8 | Shave | waiting |
+
+I worked out the expected numbers on paper first, then compared them with the Reports page.
+
+| Query | Expected (by hand) | Actual | Match? |
+| --- | --- | --- | --- |
+| Daily summary, today | joined 5, served 2, no-show 0, left 1, served 40.0% | joined 5, served 2, no-show 0, left 1, served 40.0% | Yes |
+| Today by service | Haircut 3, Shave 2, Haircut + shave 0 | Haircut 3, Shave 2, Haircut + shave 0 | Yes |
+| Average wait by service | Close to 0 min, because every ticket was called right after it was created | 0 min for Haircut and Shave, a dash for Haircut + shave (no called tickets) | Yes |
+
+The "Haircut + shave 0" row also confirms the `LEFT JOIN`: a service with no tickets today still appears, with 0 tickets and a dash instead of an average.
