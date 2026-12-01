@@ -7,8 +7,8 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 
 from models import Barber, Service, Ticket, User, db
-from queries import (call_next_ticket, daily_summary, queue_position,
-                     services_today, waiting_list)
+from queries import (barber_no_shows, call_next_ticket, daily_summary,
+                     queue_position, services_today, waiting_list)
 
 load_dotenv()
 
@@ -130,7 +130,8 @@ def staff_dashboard():
 
 @app.get("/staff/reports")
 def staff_reports():
-    return render_template("reports.html", days=daily_summary(), services=services_today())
+    return render_template("reports.html", days=daily_summary(),
+                           services=services_today(), barbers=barber_no_shows())
 
 @app.post("/staff/call-next")
 def call_next():
@@ -152,7 +153,7 @@ def staff_action(ticket_id, action):
         abort(404)
     t = db.get_or_404(Ticket, ticket_id)
     t.status = new_status
-    barber_id = valid_barber_id(requ est.form.get("barber_id", type=int))
+    barber_id = valid_barber_id(request.form.get("barber_id", type=int))
     if new_status == "called":
         t.called_at = func.now()
         if barber_id:

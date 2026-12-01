@@ -110,3 +110,20 @@ def call_next_ticket(service_id=None, barber_id=None):
     ).first()
     db.session.commit()
     return row.id if row else None
+
+BARBER_NO_SHOWS = text("""
+    SELECT b.name,
+           COUNT(t.id) AS no_shows
+    FROM barbers b
+    LEFT JOIN tickets t
+           ON t.barber_id = b.id
+          AND t.status = 'no-show'
+          AND t.called_at >= now() - interval '7 days'
+    WHERE b.active
+    GROUP BY b.name
+    ORDER BY no_shows DESC, b.name
+""")
+
+
+def barber_no_shows():
+    return db.session.execute(BARBER_NO_SHOWS).mappings().all()

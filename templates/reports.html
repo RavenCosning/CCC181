@@ -33,7 +33,7 @@
   </table>
 </div>
 
-<div class="table-responsive">
+<div class="table-responsive mb-4">
   <table class="table table-striped align-middle">
     <caption>Today by service</caption>
     <thead>
@@ -57,4 +57,24 @@
 {% else %}
 <div class="alert alert-light border text-center">No tickets yet, so there is nothing to report.</div>
 {% endif %}
+
+<div class="table-responsive">
+  <table class="table table-striped align-middle">
+    <caption>No-shows per barber, last 7 days</caption>
+    <thead>
+      <tr>
+        <th scope="col">Barber</th>
+        <th scope="col">No-shows</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in barbers %}
+      <tr>
+        <th scope="row">{{ b.name }}</th>
+        <td>{{ b.no_shows }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endblock %}

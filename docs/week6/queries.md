@@ -158,3 +158,23 @@ RETURNING id
 | 3 | B | `COMMIT;` | ticket 5 saved as called by Barber 2 |
 
 While session A still held the lock on ticket 4, session B did not wait and did not get ticket 4. It skipped the locked row and took ticket 5. Session A ended without its change being saved, so the final check showed ticket 4 back at `waiting` with no barber, and ticket 5 `called` by Barber 2.
+
+
+**No-shows per barber** (`BARBER_NO_SHOWS`): a `LEFT JOIN` from `barbers` to their no-show tickets in the last 7 days, grouped by barber. The `LEFT JOIN` keeps barbers with no no-shows, so they appear with 0 instead of disappearing.
+
+```sql
+SELECT b.name,
+       COUNT(t.id) AS no_shows
+FROM barbers b
+LEFT JOIN tickets t
+       ON t.barber_id = b.id
+      AND t.status = 'no-show'
+      AND t.called_at >= now() - interval '7 days'
+WHERE b.active
+GROUP BY b.name
+ORDER BY no_shows DESC, b.name
+```
+
+**Serves:** FR-08 (Mang Rey sees no-shows per barber).
+
+**Check:** All four barbers showed 0. I marked ticket #5 (called by Barber 2) as a no-show, and the report then showed Barber 2 with 1 and the other three with 0.
