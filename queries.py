@@ -84,3 +84,29 @@ SERVICES_TODAY = text("""
 
 def services_today():
     return db.session.execute(SERVICES_TODAY).mappings().all()
+
+CALL_NEXT = text("""
+    UPDATE tickets
+    SET status = 'called',
+        called_at = now(),
+        barber_id = :barber_id
+    WHERE id = (
+        SELECT id
+        FROM tickets
+        WHERE status = 'waiting'
+          AND (CAST(:service_id AS integer) IS NULL OR service_id = :service_id)
+        ORDER BY created_at, id
+        FOR UPDATE SKIP LOCKED
+        LIMIT 1
+    )
+    RETURNING id
+""")
+
+
+def call_next_ticket(service_id=None, barber_id=None):
+    """Call the oldest waiting ticket. Returns its id, or None if nobody is waiting."""
+    row = db.session.execute(
+        CALL_NEXT, {"service_id": service_id, "barber_id": barber_id}
+    ).first()
+    db.session.commit()
+    return row.id if row else None

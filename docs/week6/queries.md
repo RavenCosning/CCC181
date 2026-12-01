@@ -122,3 +122,39 @@ COALESCE(
 **Serves:** FR-04 (the barber sees who has waited the longest).
 
 **Check:** Tickets #4 (Shave) and #5 (Haircut + shave) were both waiting, and #4 is older. The dashboard showed the red badge on #4 only, so the older ticket is above the average and the newer one is below it.
+
+
+## Part 5: Safe "Call next"
+
+**Query** (`queries.py`, `CALL_NEXT`): one `UPDATE` statement picks the oldest waiting ticket and calls it. The inner `SELECT` uses `FOR UPDATE SKIP LOCKED`, which locks the chosen row and makes any other session skip locked rows. The same statement saves which barber made the call.
+
+```sql
+UPDATE tickets
+SET status = 'called',
+    called_at = now(),
+    barber_id = :barber_id
+WHERE id = (
+    SELECT id
+    FROM tickets
+    WHERE status = 'waiting'
+      AND (CAST(:service_id AS integer) IS NULL OR service_id = :service_id)
+    ORDER BY created_at, id
+    FOR UPDATE SKIP LOCKED
+    LIMIT 1
+)
+RETURNING id
+```
+
+**Why:** the old version read the oldest waiting ticket and updated it in two steps. If two barbers pressed Call next at the same moment, both could read the same ticket before either saved. With the lock, the second barber skips the locked ticket and gets the next one. This serves NFR-02 (two people never get the same ticket) and FR-04.
+
+**Check in the app:** I chose Mang Rey under "Barber on duty" and pressed Call next. Ticket #4 (the oldest waiting) was called, and psql showed `4 | called | Mang Rey`.
+
+**Two-session proof:** I set ticket #4 back to waiting, then opened two psql sessions.
+
+| Step | Session | What I ran | Result |
+| --- | --- | --- | --- |
+| 1 | A | `BEGIN;` then the call-next `UPDATE` for Mang Rey, not committed | returned ticket **4** |
+| 2 | B | `BEGIN;` then the same `UPDATE` for Barber 2 | returned ticket **5** immediately |
+| 3 | B | `COMMIT;` | ticket 5 saved as called by Barber 2 |
+
+While session A still held the lock on ticket 4, session B did not wait and did not get ticket 4. It skipped the locked row and took ticket 5. Session A ended without its change being saved, so the final check showed ticket 4 back at `waiting` with no barber, and ticket 5 `called` by Barber 2.
