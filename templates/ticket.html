@@ -20,9 +20,8 @@
           </p>
           <p id="ahead-text" class="fs-4 mb-0">
             {% if ticket.status == 'waiting' %}
-              {% if ahead == 0 %}You're next!
-              {% elif ahead == 1 %}1 person ahead of you
-              {% else %}{{ ahead }} people ahead of you{% endif %}
+              {% if position == 1 %}You're next!
+              {% else %}You are number {{ position }} of {{ in_line }} in line{% endif %}
             {% elif ticket.status == 'called' %}It's your turn. Please go to the chair.
             {% elif ticket.status == 'served' %}All done. Thanks for visiting!
             {% else %}You are no longer in the queue.{% endif %}
@@ -50,11 +49,10 @@
     "no-show": "text-bg-danger"
   };
 
-  function aheadMessage(data) {
+  function positionMessage(data) {
     if (data.status === "waiting") {
-      if (data.ahead === 0) return "You're next!";
-      if (data.ahead === 1) return "1 person ahead of you";
-      return data.ahead + " people ahead of you";
+      if (data.position === 1) return "You're next!";
+      return "You are number " + data.position + " of " + data.in_line + " in line";
     }
     if (data.status === "called") return "It's your turn. Please go to the chair.";
     if (data.status === "served") return "All done. Thanks for visiting!";
@@ -69,7 +67,7 @@
       const badge = document.getElementById("status-badge");
       badge.className = "badge fs-6 " + (badgeClasses[data.status] || "text-bg-danger");
       badge.textContent = data.status.charAt(0).toUpperCase() + data.status.slice(1);
-      document.getElementById("ahead-text").textContent = aheadMessage(data);
+      document.getElementById("ahead-text").textContent = positionMessage(data);
     } catch (err) {
       console.warn("Could not refresh status", err);
     }

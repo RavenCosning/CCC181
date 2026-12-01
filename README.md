@@ -28,12 +28,13 @@ Open http://127.0.0.1:5000.
 ## Notes
 
 - The staff dashboard has no login yet. Login comes in a later week.
-- Tickets are kept in a Python list in memory, so they reset when the server restarts. They move to PostgreSQL in Week 4.
+- - Tickets are stored in PostgreSQL, which runs in Docker. The first time, run `docker compose up -d`, then `python -m flask --app app db upgrade` and `python -m flask --app app seed`.
 
 ## Documents
 
 - Personas: [docs/week3/personas.md](docs/week3/personas.md)
 - Requirements: [docs/requirements.md](docs/requirements.md)
+- API: [docs/api.md](docs/api.md)
 
 ## Other work in this repo
 

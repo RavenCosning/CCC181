@@ -8,13 +8,14 @@
     <a href="{{ url_for('services_list') }}" class="btn btn-outline-secondary">Manage services</a>
     <form method="post" action="{{ url_for('call_next') }}">
       <input type="hidden" name="service_id" value="{{ selected or '' }}">
+      <input type="hidden" name="barber_id" value="{{ barber_id or '' }}">
       <button type="submit" class="btn btn-primary btn-lg">Call next</button>
     </form>
   </div>
 </div>
 
 <form method="get" class="row g-2 align-items-end mb-3">
-  <div class="col-8 col-sm-5 col-md-4">
+  <div class="col-12 col-sm-5 col-md-4">
     <label for="filter" class="form-label">Show service</label>
     <select id="filter" name="service_id" class="form-select">
       <option value="">All services</option>
@@ -23,13 +24,22 @@
       {% endfor %}
     </select>
   </div>
-  <div class="col-4 col-sm-3">
-    <button type="submit" class="btn btn-outline-primary w-100">Filter</button>
+  <div class="col-12 col-sm-5 col-md-4">
+    <label for="barber" class="form-label">Barber on duty</label>
+    <select id="barber" name="barber_id" class="form-select">
+      <option value="">No barber chosen</option>
+      {% for b in barbers %}
+        <option value="{{ b.id }}" {% if barber_id == b.id %}selected{% endif %}>{{ b.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-12 col-sm-2">
+    <button type="submit" class="btn btn-outline-primary w-100">Apply</button>
   </div>
 </form>
 
 {% if queue %}
-   <p class="text-body-secondary small mb-2">Tip: Press Call first, then Serve or No-show.</p>
+   <p class="text-body-secondary small mb-2">Tip: Choose a barber, press Call, then Serve or No-show.</p>
 <div class="table-responsive">
   <table class="table table-striped align-middle">
     <caption>Customers waiting or called, in ticket order</caption>
@@ -46,24 +56,28 @@
       {% for t in queue %}
       <tr>
         <th scope="row">#{{ t.id }}</th>
-        <td>{{ t.user.name }}</td>
-        <td>{{ t.service.name }}</td>
+        <td>{{ t.person }}</td>
+        <td>{{ t.service }}</td>
         <td>
           <span class="badge {% if t.status == 'called' %}text-bg-success{% else %}text-bg-warning{% endif %}">
             {{ t.status|capitalize }}
           </span>
+          {% if t.long_wait %}<span class="badge text-bg-danger ms-1">Waiting longer than average</span>{% endif %}
         </td>
         <td>
           <div class="d-flex flex-column flex-md-row gap-1">
             {% if t.status == 'waiting' %}
             <form method="post" action="{{ url_for('staff_action', ticket_id=t.id, action='call') }}">
+              <input type="hidden" name="barber_id" value="{{ barber_id or '' }}">
               <button class="btn btn-sm btn-primary w-100" aria-label="Call ticket {{ t.id }}">Call</button>
             </form>
             {% endif %}
             <form method="post" action="{{ url_for('staff_action', ticket_id=t.id, action='serve') }}">
+              <input type="hidden" name="barber_id" value="{{ barber_id or '' }}">
               <button class="btn btn-sm btn-success w-100" aria-label="Mark ticket {{ t.id }} as served">Serve</button>
             </form>
             <form method="post" action="{{ url_for('staff_action', ticket_id=t.id, action='no-show') }}">
+              <input type="hidden" name="barber_id" value="{{ barber_id or '' }}">
               <button class="btn btn-sm btn-outline-danger w-100 text-nowrap" aria-label="Mark ticket {{ t.id }} as no-show">No-show</button>
             </form>
             <form method="post" action="{{ url_for('delete_ticket', ticket_id=t.id) }}" data-confirm="Delete ticket {{ t.id }}? This cannot be undone.">
