@@ -26,6 +26,9 @@ app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1"
 
 db.init_app(app)
 migrate = Migrate(app, db)
+from api import api  # noqa: E402
+
+app.register_blueprint(api)
 
 STAFF_ACTIONS = {"call": "called", "serve": "served", "no-show": "no-show"}
 
