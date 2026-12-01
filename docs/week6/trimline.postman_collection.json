@@ -497,7 +497,7 @@
               "pm.test(\"status is 200\", () => pm.response.to.have.status(200));",
               "pm.test(\"is the ticket I created\", () => {",
               "  const b = pm.response.json();",
-              "  pm.expect(String(b.id)).to.eql(pm.collectionVariables.get(\"ticket_id\"));",
+              "  pm.expect(b.id).to.eql(Number(pm.collectionVariables.get(\"ticket_id\")));",
               "  pm.expect(b.position).to.be.a(\"number\");",
               "});"
             ]
